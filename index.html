@@ -1650,6 +1650,31 @@ h1 .subtitle { color: #c09b75; font-size: clamp(1.1rem, 3vw, 1.5rem); letter-spa
 .rules p { margin: 12px 0 0; line-height: 1.6; }
 footer { color: var(--muted-foreground); font-size: .75rem; line-height: 1.6; padding-top: 12px; }
 @media (max-width: 480px) { html > body { padding: 28px 16px; } }
+.roll-area { border-top: 1px solid var(--border); padding-top: 20px; display: grid; gap: 16px; }
+.roll-toolbar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+.roll-help { color: var(--muted-foreground); font-size: .85rem; }
+.dice-rack { display: flex; flex-wrap: wrap; gap: 12px; list-style: none; padding: 0; margin: 0; }
+.die { display: grid; justify-items: center; gap: 6px; }
+.die-face { width: 58px; height: 58px; padding: 10px; display: grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr); gap: 3px; border-radius: 7px; background: var(--foreground); color: var(--background); box-shadow: 0 3px 0 #8c806c; }
+.die-face .pip { border-radius: 50%; background: currentColor; visibility: hidden; }
+.die-face .pip.on { visibility: visible; }
+.die-caption { font-size: .75rem; color: var(--muted-foreground); }
+.die.kept .die-face { outline: 2px solid var(--ring); outline-offset: 3px; }
+.die.kept .die-caption { color: var(--foreground); }
+.die.discarded .die-face { opacity: .3; box-shadow: none; }
+.die.discarded .die-caption { text-decoration: line-through; }
+.dice-rack.rolling .die-face { animation: dice-tumble .24s ease-in-out infinite alternate; animation-delay: calc(var(--die-index) * -35ms); }
+.roll-result { min-height: 1.6em; font-family: Georgia, "Times New Roman", serif; font-size: 1.25rem; line-height: 1.5; }
+.roll-breakdown { color: var(--muted-foreground); font-size: .875rem; overflow-wrap: anywhere; }
+.results tr.rolled-outcome > * { background: #3b2b24; color: #fff0d3; }
+.results tr.rolled-outcome > :first-child { box-shadow: inset 3px 0 var(--primary); }
+.results tr.rolled-outcome { animation: result-reveal .6s ease-out; }
+.roll-area button:disabled { opacity: .65; cursor: wait; }
+#roll-dice { background: var(--primary); color: var(--primary-foreground); border-color: var(--primary); }
+#roll-dice:hover:not(:disabled) { background: #b64a42; color: var(--primary-foreground); }
+@keyframes dice-tumble { from { transform: translateY(-4px) rotate(-9deg); } to { transform: translateY(4px) rotate(9deg); } }
+@keyframes result-reveal { from { filter: brightness(1.8); } to { filter: brightness(1); } }
+@media (prefers-reduced-motion: reduce) { .dice-rack.rolling .die-face, .results tr.rolled-outcome { animation: none; } }
 </style>
 </head>
 <body>
@@ -1689,6 +1714,17 @@ footer { color: var(--muted-foreground); font-size: .75rem; line-height: 1.6; pa
     <label class="form-check" id="injury-ignores-field"><input class="form-check-input" type="checkbox" id="injury-ignores"><span class="form-check-label">Ignores Armor</span></label>
     <label class="form-check" id="injury-bloodbath-field"><input class="form-check-input" type="checkbox" id="injury-bloodbath"><span class="form-check-label">Bloodbath</span></label>
   </div>
+  <section class="roll-area" aria-label="Roll the selected check">
+    <div class="roll-toolbar">
+      <button type="button" class="btn btn-primary" id="roll-dice">Roll dice</button>
+      <span class="roll-help">Kept dice are outlined; discarded dice are dimmed.</span>
+    </div>
+    <ol class="dice-rack" id="dice-rack" aria-label="Rolled dice"></ol>
+    <div role="status" aria-live="polite" aria-atomic="true">
+      <div class="roll-result" id="roll-result">Ready when you are.</div>
+      <div class="roll-breakdown" id="roll-breakdown"></div>
+    </div>
+  </section>
   <section class="results" aria-live="polite" aria-atomic="true">
     <div id="injury-detail" class="roll-detail text-small text-muted"></div>
     <table class="table tabular-nums" id="injury-results">
@@ -1723,6 +1759,91 @@ footer { color: var(--muted-foreground); font-size: .75rem; line-height: 1.6; pa
   const factorial = [1];
   for (let i = 1; i <= 8; i++) factorial[i] = factorial[i - 1] * i;
   const cache = new Map();
+  let rolling = false;
+  function settings() {
+    const success = controls.mode.value === 'success';
+    const dice = Number(controls.dice.value), armor = Number(controls.armor.value), weapon = Number(controls.weapon.value);
+    const effectiveArmor = controls.ignores.checked ? 0 : Math.min(0, armor + (controls.piercing.checked ? 1 : 0));
+    const bloodbath = !success && controls.roll.checked, keep = bloodbath ? 3 : 2;
+    return { success, dice, keep, armor, weapon, effectiveArmor, flat: success ? 0 : effectiveArmor + weapon };
+  }
+  function outcomeIndex(total, success) {
+    return success ? (total >= 7 ? 0 : 1) : (total <= 1 ? 0 : total <= 6 ? 1 : total <= 8 ? 2 : 3);
+  }
+  function outcomeNames(success) {
+    return success ? ['Success', 'Failure'] : ['No Effect', 'Minor Hit', 'Downed', 'Out of Action'];
+  }
+  function clearRoll() {
+    root.querySelectorAll('.rolled-outcome').forEach(row => row.classList.remove('rolled-outcome'));
+    find('dice-rack').replaceChildren();
+    find('roll-result').textContent = 'Ready when you are.';
+    find('roll-breakdown').textContent = '';
+  }
+  function randomDie() {
+    if (globalThis.crypto?.getRandomValues) {
+      const word = new Uint32Array(1);
+      do { globalThis.crypto.getRandomValues(word); } while (word[0] >= 4294967292);
+      return word[0] % 6 + 1;
+    }
+    return Math.floor(Math.random() * 6) + 1;
+  }
+  const pipPositions = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
+  function showDice(values, kept, animating) {
+    const rack = find('dice-rack');
+    rack.classList.toggle('rolling', animating);
+    const tiles = values.map((value, index) => {
+      const tile = document.createElement('li');
+      const selected = kept.has(index);
+      tile.className = 'die' + (animating ? '' : selected ? ' kept' : ' discarded');
+      tile.style.setProperty('--die-index', index);
+      tile.setAttribute('aria-label', 'Die ' + (index + 1) + ': ' + value + (animating ? '' : selected ? ', kept' : ', discarded'));
+      const face = document.createElement('span'); face.className = 'die-face'; face.setAttribute('aria-hidden', 'true');
+      for (let position = 0; position < 9; position++) {
+        const pip = document.createElement('span'); pip.className = 'pip' + (pipPositions[value].includes(position) ? ' on' : ''); face.appendChild(pip);
+      }
+      const caption = document.createElement('span'); caption.className = 'die-caption'; caption.setAttribute('aria-hidden', 'true');
+      caption.textContent = value + (animating ? '' : selected ? ' · Kept' : ' · Dropped');
+      tile.append(face, caption); return tile;
+    });
+    rack.replaceChildren(...tiles);
+  }
+  function rollDice() {
+    if (rolling) return;
+    rolling = true;
+    clearRoll();
+    const s = settings(), values = Array.from({ length: s.keep + Math.abs(s.dice) }, randomDie);
+    const ranked = values.map((value, index) => ({ value, index })).sort((a, b) => (s.dice < 0 ? a.value - b.value : b.value - a.value) || a.index - b.index);
+    const chosen = ranked.slice(0, s.keep), kept = new Set(chosen.map(die => die.index));
+    const sum = chosen.reduce((total, die) => total + die.value, 0), total = sum + s.flat;
+    const index = outcomeIndex(total, s.success), name = outcomeNames(s.success)[index];
+    const button = find('roll-dice');
+    const restoreButtonFocus = document.activeElement === button;
+    button.disabled = true; button.textContent = 'Rolling…';
+    Object.values(controls).forEach(control => { control.disabled = true; });
+    find('roll-result').textContent = 'Rolling…';
+    function finish() {
+      showDice(values, kept, false);
+      find('roll-result').textContent = total + ' — ' + name;
+      const keptValues = values.filter((_, i) => kept.has(i));
+      const modifiers = s.success ? '' : ' · armor ' + s.effectiveArmor + ' · weapon +' + s.weapon;
+      find('roll-breakdown').textContent = 'Kept: ' + keptValues.join(' + ') + ' = ' + sum + modifiers + ' · final total ' + total;
+      const probability = find((s.success ? 'success-p' : 'injury-p') + index);
+      probability.closest('tr').classList.add('rolled-outcome');
+      find('roll-breakdown').textContent += ' · outcome chance ' + probability.textContent;
+      Object.values(controls).forEach(control => { control.disabled = false; });
+      button.disabled = false; button.textContent = 'Roll again'; rolling = false;
+      if (restoreButtonFocus && (document.activeElement === document.body || document.activeElement === document.documentElement || document.activeElement === button)) {
+        button.focus({ preventScroll: true });
+      }
+    }
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) { finish(); return; }
+    let tick = 0;
+    showDice(values.map(() => Math.floor(Math.random() * 6) + 1), new Set(), true);
+    const timer = setInterval(() => {
+      if (++tick >= 12) { clearInterval(timer); finish(); }
+      else showDice(values.map(() => Math.floor(Math.random() * 6) + 1), new Set(), true);
+    }, 75);
+  }
   function distribution(keep, modifier) {
     const key = keep + ':' + modifier;
     if (cache.has(key)) return cache.get(key);
@@ -1756,19 +1877,18 @@ footer { color: var(--muted-foreground); font-size: .75rem; line-height: 1.6; pa
     return p.toFixed(2) + '%';
   }
   function render(save) {
-    const success = controls.mode.value === 'success';
-    const dice = Number(controls.dice.value), armor = Number(controls.armor.value), weapon = Number(controls.weapon.value);
-    const effectiveArmor = controls.ignores.checked ? 0 : Math.min(0, armor + (controls.piercing.checked ? 1 : 0));
-    const bloodbath = !success && controls.roll.checked, keep = bloodbath ? 3 : 2, flat = success ? 0 : effectiveArmor + weapon;
+    const { success, dice, armor, weapon, effectiveArmor, keep, flat } = settings();
+    clearRoll();
+    find('roll-dice').textContent = 'Roll dice';
     const { sums, total } = distribution(keep, dice), outcomes = success ? [0, 0] : [0, 0, 0, 0];
-    const names = success ? ['Success', 'Failure'] : ['No Effect', 'Minor Hit', 'Downed', 'Out of Action'];
+    const names = outcomeNames(success);
     ['armor', 'weapon'].forEach(name => { find('injury-' + name + '-field').hidden = success; });
     find('injury-options').hidden = success;
     find('injury-results').hidden = success;
     find('success-results').hidden = !success;
     sums.forEach((count, sum) => {
       const final = sum + flat;
-      const outcome = success ? (final >= 7 ? 0 : 1) : (final <= 1 ? 0 : final <= 6 ? 1 : final <= 8 ? 2 : 3);
+      const outcome = outcomeIndex(final, success);
       outcomes[outcome] += count;
     });
     outcomes.forEach((count, i) => { find((success ? 'success-p' : 'injury-p') + i).textContent = formatChance(count, total); });
@@ -1799,6 +1919,7 @@ footer { color: var(--muted-foreground); font-size: .75rem; line-height: 1.6; pa
     render(false);
   }
   Object.values(controls).forEach(control => control.addEventListener('change', () => render(true)));
+  find('roll-dice').addEventListener('click', rollDice);
   let saved = null;
   try { saved = JSON.parse(localStorage.getItem('trench-crusade-dice-calculator-v1')); } catch (_) {}
   restore(saved);

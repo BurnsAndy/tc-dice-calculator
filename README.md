@@ -12,6 +12,9 @@ Open the hosted calculator, or download `index.html` and open it in your browser
 2. Select a **Dice modifier**, from **−5D** to **+5D**.
 3. For Injury Rolls, select the target's **Armor** and the **Weapon bonus**, then check any applicable options: **Armour Piercing**, **Ignores Armor**, or **Bloodbath**.
 4. Read the outcome probabilities. Results update automatically when you change a setting.
+5. Click **Roll dice** to make the selected check. The dice animate, then show the kept dice with outlines and the discarded dice dimmed. The final total and outcome appear below the dice, and the matching outcome is highlighted in the probability table.
+
+Click **Roll again** to repeat the check. Changing a setting clears the previous result. Controls are briefly disabled while the dice are rolling so the result matches the selected check. If your device requests reduced motion, the result appears immediately without the rolling animation.
 
 The line above the results shows the dice pool, which dice are kept, and the applicable modifiers. Your selections are saved in your browser when local storage is available.
 
@@ -84,6 +87,8 @@ A Bloodbath roll with no dice modifier, armor penalty, or weapon bonus has a **7
 ## About the probabilities
 
 The calculator accounts for every possible dice result, including how often each result can occur. It calculates exact probabilities rather than estimating them with simulated rolls.
+
+The **Roll dice** button makes a separate random roll using your selected settings. Rolling does not change the calculated probabilities, and the highlighted percentage is the chance of the outcome category, not the exact dice combination.
 
 Percentages are displayed to two decimal places and may not add up to exactly 100% due to rounding. Very small nonzero chances are shown as **<0.01%**, and chances above 99.99% but below certainty are shown as **>99.99%**.
 
