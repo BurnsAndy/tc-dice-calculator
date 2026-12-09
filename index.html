@@ -1693,27 +1693,47 @@ footer { color: var(--muted-foreground); font-size: .75rem; line-height: 1.6; pa
   </header>
   <div class="viz-controls">
     <label class="form-label" for="injury-mode">Roll
-      <select class="form-select" id="injury-mode"><option value="injury">Injury Roll</option><option value="success">Success Roll</option></select>
+      <select class="form-select" id="injury-mode"><option value="success" selected>Success Roll</option><option value="injury">Injury — SIMPLE</option><option value="advanced">Injury — ADVANCED</option></select>
     </label>
   </div>
   <div class="viz-controls">
-    <label class="form-label" for="injury-dice">Dice modifier
+    <label class="form-label" for="success-dice" id="success-dice-field" hidden>Net Success Dice
+      <select class="form-select" id="success-dice">
+        <option value="-6">−6D</option><option value="-5">−5D</option><option value="-4">−4D</option><option value="-3">−3D</option><option value="-2">−2D</option><option value="-1">−1D</option><option value="0" selected>0D</option><option value="1">+1D</option><option value="2">+2D</option><option value="3">+3D</option><option value="4">+4D</option><option value="5">+5D</option><option value="6">+6D</option>
+      </select>
+    </label>
+    <label class="form-label" for="injury-dice" id="injury-dice-field">Net Injury Dice
       <select class="form-select" id="injury-dice">
         <option value="-6">−6D</option><option value="-5">−5D</option><option value="-4">−4D</option><option value="-3">−3D</option><option value="-2">−2D</option><option value="-1">−1D</option><option value="0" selected>0D</option><option value="1">+1D</option><option value="2">+2D</option><option value="3">+3D</option><option value="4">+4D</option><option value="5">+5D</option><option value="6">+6D</option>
       </select>
     </label>
-    <label class="form-label" for="injury-armor" id="injury-armor-field">Armor
+    <label class="form-label" for="simple-armor" id="simple-armor-field">Total armour penalty
+      <select class="form-select" id="simple-armor"><option value="0">None (0)</option><option value="-1">−1</option><option value="-2">−2</option><option value="-3">−3</option></select>
+    </label>
+    <label class="form-label" for="injury-armor" id="injury-armor-field">Armour modifier (before cap)
       <select class="form-select" id="injury-armor"><option value="0">None (0)</option><option value="-1">−1</option><option value="-2">−2</option><option value="-3">−3</option></select>
     </label>
-    <label class="form-label" for="injury-weapon" id="injury-weapon-field">Weapon bonus
-      <select class="form-select" id="injury-weapon"><option value="0">None (0)</option><option value="1">+1</option><option value="2">+2</option></select>
+    <label class="form-label" for="injury-shield" id="injury-shield-field">Shield modifier
+      <select class="form-select" id="injury-shield"><option value="0">None (0)</option><option value="-1">−1</option></select>
+    </label>
+    <label class="form-label" for="injury-weapon" id="injury-weapon-field">Other flat Injury Modifier
+      <select class="form-select" id="injury-weapon">
+        <option value="-6">−6</option><option value="-5">−5</option><option value="-4">−4</option><option value="-3">−3</option><option value="-2">−2</option><option value="-1">−1</option><option value="0" selected>None (0)</option><option value="1">+1</option><option value="2">+2</option><option value="3">+3</option><option value="4">+4</option><option value="5">+5</option><option value="6">+6</option><option value="7">+7</option><option value="8">+8</option><option value="9">+9</option><option value="10">+10</option><option value="11">+11</option><option value="12">+12</option>
+      </select>
+    </label>
+    <label class="form-label" for="simple-weapon" id="simple-weapon-field">Flat weapon bonus
+      <select class="form-select" id="simple-weapon"><option value="0">None (0)</option><option value="1">+1</option><option value="2">+2</option></select>
     </label>
   </div>
   <div id="injury-options" class="viz-row">
     <label class="form-check" id="injury-piercing-field"><input class="form-check-input" type="checkbox" id="injury-piercing"><span class="form-check-label">Armour Piercing</span></label>
-    <label class="form-check" id="injury-ignores-field"><input class="form-check-input" type="checkbox" id="injury-ignores"><span class="form-check-label">Ignores Armor</span></label>
+    <label class="form-check" id="injury-ignores-field"><input class="form-check-input" type="checkbox" id="injury-ignores"><span class="form-check-label">Ignore Armour</span></label>
+    <label class="form-check" id="injury-impervious-field"><input class="form-check-input" type="checkbox" id="injury-impervious"><span class="form-check-label">Armour is IMPERVIOUS</span></label>
+    <label class="form-check" id="shield-impervious-field"><input class="form-check-input" type="checkbox" id="shield-impervious"><span class="form-check-label">Shield is IMPERVIOUS</span></label>
+    <label class="form-check" id="injury-deadly-field"><input class="form-check-input" type="checkbox" id="injury-deadly"><span class="form-check-label">DEADLY</span></label>
     <label class="form-check" id="injury-bloodbath-field"><input class="form-check-input" type="checkbox" id="injury-bloodbath"><span class="form-check-label">Bloodbath</span></label>
   </div>
+  <p id="dice-guidance" class="text-small text-muted">Enter the net Injury Dice after cancellation and keyword effects. Include any critical-hit bonus manually.</p>
   <section class="roll-area" aria-label="Roll the selected check">
     <div class="roll-toolbar">
       <button type="button" class="btn btn-primary" id="roll-dice">Roll dice</button>
@@ -1726,52 +1746,64 @@ footer { color: var(--muted-foreground); font-size: .75rem; line-height: 1.6; pa
     </div>
   </section>
   <section class="results" aria-live="polite" aria-atomic="true">
+    <p id="injury-scope" class="text-small text-muted">Raw Injury Table results, before TOUGH, GOLEM, Standfast or other result-changing effects.</p>
     <div id="injury-detail" class="roll-detail text-small text-muted"></div>
     <table class="table tabular-nums" id="injury-results">
       <thead><tr><th scope="col">Outcome</th><th scope="col" class="text-end">Final total</th><th scope="col" class="text-end">Probability</th></tr></thead>
       <tbody>
         <tr><th scope="row">No Effect</th><td class="text-end">≤ 1</td><td class="text-end" id="injury-p0"></td></tr>
         <tr><th scope="row">Minor Hit</th><td class="text-end">2–6</td><td class="text-end" id="injury-p1"></td></tr>
-        <tr><th scope="row">Downed</th><td class="text-end">7–8</td><td class="text-end" id="injury-p2"></td></tr>
+        <tr><th scope="row">Down</th><td class="text-end">7–8</td><td class="text-end" id="injury-p2"></td></tr>
         <tr><th scope="row">Out of Action</th><td class="text-end">≥ 9</td><td class="text-end" id="injury-p3"></td></tr>
       </tbody>
     </table>
     <table class="table tabular-nums" id="success-results" hidden>
       <thead><tr><th scope="col">Outcome</th><th scope="col" class="text-end">Total</th><th scope="col" class="text-end">Probability</th></tr></thead>
       <tbody>
-        <tr><th scope="row">Success</th><td class="text-end">≥ 7</td><td class="text-end" id="success-p0"></td></tr>
-        <tr><th scope="row">Failure</th><td class="text-end">≤ 6</td><td class="text-end" id="success-p1"></td></tr>
+        <tr><th scope="row">Failure</th><td class="text-end">2–6</td><td class="text-end" id="success-p0"></td></tr>
+        <tr><th scope="row">Success</th><td class="text-end">7–11</td><td class="text-end" id="success-p1"></td></tr>
+        <tr><th scope="row">Critical Success</th><td class="text-end">12+</td><td class="text-end" id="success-p2"></td></tr>
       </tbody>
     </table>
+    <p id="success-summary" hidden>Any success (7+): <span id="success-any" class="tabular-nums"></span></p>
   </section>
   <details class="rules"><summary>Calculation rules</summary>
-    <p>Success Rolls keep two dice and succeed on a total of 7 or more. Injury Rolls keep two dice, or three for Bloodbath. Positive dice modifiers keep the highest dice; negative modifiers keep the lowest.</p>
-    <p>Armour Piercing reduces the armor penalty by 1, to a minimum penalty of 0. Ignores Armor removes the penalty entirely and takes precedence when both options are selected. Add the weapon bonus after summing the kept dice.</p>
+    <p>v1.1: Success Rolls keep two dice: 2–6 Failure, 7–11 Success, 12+ Critical Success. For an attack, Critical Success normally adds +1 Injury Die, or +2 if the weapon has CRITICAL. Apply that bonus manually to Net Injury Dice.</p>
+    <p>Simple Injury uses net Injury Dice, a total armour penalty from 0 to −3, a flat weapon bonus from 0 to +2 and Bloodbath. Advanced Injury adds Armour Piercing, Ignore Armour, separate shields, per-component IMPERVIOUS, DEADLY and other flat modifiers. Advanced-only settings do not affect Simple rolls.</p>
+    <p>Injury Rolls keep two dice, three with either DEADLY or Bloodbath, and four with both. Positive net dice modifiers keep the highest dice; negative net dice modifiers keep the lowest. Success and Injury Dice are remembered separately. Simple total armour and Advanced armour/shield components are also remembered separately.</p>
+    <p>Ignore Armour removes ordinary armour and shield modifiers. IMPERVIOUS preserves only the protected component against Ignore Armour; Armour Piercing still reduces the remaining combined armour/shield penalty by 1, stopping at 0. If both attack effects are selected, apply Ignore Armour first, then Armour Piercing to any remaining protection.</p>
+    <p>Combine the effective armour and shield modifiers with Other flat Injury Modifier, then cap the final penalty at −3. Armour remains selectable from 0 to −3; a separate shield input preserves the uncapped total. Other flat modifiers are not removed by the armour checkboxes.</p>
+    <p>Enter Net Injury Dice after all applicable keyword effects, including removing armour-derived dice penalties ignored by Ignore Armour. These dice sources are not tracked individually. You must determine whether Bloodbath is available and resolve any result-changing effects separately. Roll again makes a new independent roll, not a tracked in-game re-roll.</p>
     <p>Probabilities are calculated exactly and displayed to two decimal places. Displayed percentages may not total exactly 100% due to rounding.</p>
   </details>
-  <footer>Unofficial fan-made calculator · Based on the roll rules supplied for this tool.</footer>
+  <footer>Unofficial fan-made calculator · Based on Trench Crusade Digital Rulebook v1.1 · Not affiliated with or endorsed by the game's creators.</footer>
 </div>
 <script>
 (() => {
   const root = document.getElementById('injury-calculator');
   const find = id => root.querySelector('#' + id);
-  const controls = { mode: find('injury-mode'), dice: find('injury-dice'), armor: find('injury-armor'), weapon: find('injury-weapon'), roll: find('injury-bloodbath'), piercing: find('injury-piercing'), ignores: find('injury-ignores') };
+  const controls = { mode: find('injury-mode'), successDice: find('success-dice'), dice: find('injury-dice'), armor: find('injury-armor'), simpleArmor: find('simple-armor'), shield: find('injury-shield'), weapon: find('injury-weapon'), simpleWeapon: find('simple-weapon'), roll: find('injury-bloodbath'), piercing: find('injury-piercing'), ignores: find('injury-ignores'), impervious: find('injury-impervious'), shieldImpervious: find('shield-impervious'), deadly: find('injury-deadly') };
   const factorial = [1];
-  for (let i = 1; i <= 9; i++) factorial[i] = factorial[i - 1] * i;
+  for (let i = 1; i <= 10; i++) factorial[i] = factorial[i - 1] * i;
   const cache = new Map();
   let rolling = false;
   function settings() {
     const success = controls.mode.value === 'success';
-    const dice = Number(controls.dice.value), armor = Number(controls.armor.value), weapon = Number(controls.weapon.value);
-    const effectiveArmor = controls.ignores.checked ? 0 : Math.min(0, armor + (controls.piercing.checked ? 1 : 0));
-    const bloodbath = !success && controls.roll.checked, keep = bloodbath ? 3 : 2;
-    return { success, dice, keep, armor, weapon, effectiveArmor, flat: success ? 0 : effectiveArmor + weapon };
+    const advanced = controls.mode.value === 'advanced';
+    const dice = Number((success ? controls.successDice : controls.dice).value);
+    const armor = Number((advanced ? controls.armor : controls.simpleArmor).value), shield = advanced ? Number(controls.shield.value) : 0, weapon = Number((advanced ? controls.weapon : controls.simpleWeapon).value);
+    const retainedArmor = advanced && controls.ignores.checked && !controls.impervious.checked ? 0 : armor;
+    const retainedShield = advanced && controls.ignores.checked && !controls.shieldImpervious.checked ? 0 : shield;
+    const effectiveArmor = Math.min(0, retainedArmor + retainedShield + (advanced && controls.piercing.checked ? 1 : 0));
+    const keep = success ? 2 : 2 + Number(controls.roll.checked) + Number(advanced && controls.deadly.checked);
+    const uncappedFlat = success ? 0 : effectiveArmor + weapon;
+    return { success, advanced, dice, keep, armor, shield, weapon, effectiveArmor, uncappedFlat, flat: Math.max(-3, uncappedFlat) };
   }
   function outcomeIndex(total, success) {
-    return success ? (total >= 7 ? 0 : 1) : (total <= 1 ? 0 : total <= 6 ? 1 : total <= 8 ? 2 : 3);
+    return success ? (total < 7 ? 0 : total < 12 ? 1 : 2) : (total <= 1 ? 0 : total <= 6 ? 1 : total <= 8 ? 2 : 3);
   }
   function outcomeNames(success) {
-    return success ? ['Success', 'Failure'] : ['No Effect', 'Minor Hit', 'Downed', 'Out of Action'];
+    return success ? ['Failure', 'Success', 'Critical Success'] : ['No Effect', 'Minor Hit', 'Down', 'Out of Action'];
   }
   function clearRoll() {
     root.querySelectorAll('.rolled-outcome').forEach(row => row.classList.remove('rolled-outcome'));
@@ -1825,11 +1857,12 @@ footer { color: var(--muted-foreground); font-size: .75rem; line-height: 1.6; pa
       showDice(values, kept, false);
       find('roll-result').textContent = total + ' — ' + name;
       const keptValues = values.filter((_, i) => kept.has(i));
-      const modifiers = s.success ? '' : ' · armor ' + s.effectiveArmor + ' · weapon +' + s.weapon;
+      const modifiers = s.success ? '' : ' · effective armour/shield ' + s.effectiveArmor + ' · other modifier ' + (s.weapon >= 0 ? '+' : '') + s.weapon + ' · applied modifier ' + (s.flat >= 0 ? '+' : '') + s.flat;
       find('roll-breakdown').textContent = 'Kept: ' + keptValues.join(' + ') + ' = ' + sum + modifiers + ' · final total ' + total;
       const probability = find((s.success ? 'success-p' : 'injury-p') + index);
       probability.closest('tr').classList.add('rolled-outcome');
       find('roll-breakdown').textContent += ' · outcome chance ' + probability.textContent;
+      if (s.success && index === 2) find('roll-breakdown').textContent += ' · Attack: apply +1 Injury Die (+2 with CRITICAL) to the next injury check manually.';
       Object.values(controls).forEach(control => { control.disabled = false; });
       button.disabled = false; button.textContent = 'Roll again'; rolling = false;
       if (restoreButtonFocus && (document.activeElement === document.body || document.activeElement === document.documentElement || document.activeElement === button)) {
@@ -1847,7 +1880,7 @@ footer { color: var(--muted-foreground); font-size: .75rem; line-height: 1.6; pa
   function distribution(keep, modifier) {
     const key = keep + ':' + modifier;
     if (cache.has(key)) return cache.get(key);
-    const n = keep + Math.abs(modifier), counts = Array(6).fill(0), sums = Array(19).fill(0);
+    const n = keep + Math.abs(modifier), counts = Array(6).fill(0), sums = Array(keep * 6 + 1).fill(0);
     function visit(face, remaining) {
       if (face < 5) {
         for (let c = 0; c <= remaining; c++) { counts[face] = c; visit(face + 1, remaining - c); }
@@ -1877,12 +1910,19 @@ footer { color: var(--muted-foreground); font-size: .75rem; line-height: 1.6; pa
     return p.toFixed(2) + '%';
   }
   function render(save) {
-    const { success, dice, armor, weapon, effectiveArmor, keep, flat } = settings();
+    const { success, advanced, dice, effectiveArmor, keep, flat, uncappedFlat } = settings();
     clearRoll();
     find('roll-dice').textContent = 'Roll dice';
-    const { sums, total } = distribution(keep, dice), outcomes = success ? [0, 0] : [0, 0, 0, 0];
+    const { sums, total } = distribution(keep, dice), outcomes = success ? [0, 0, 0] : [0, 0, 0, 0];
     const names = outcomeNames(success);
-    ['armor', 'weapon'].forEach(name => { find('injury-' + name + '-field').hidden = success; });
+    find('injury-dice-field').hidden = success;
+    ['injury-armor-field', 'injury-piercing-field', 'injury-ignores-field', 'injury-shield-field', 'injury-weapon-field', 'injury-impervious-field', 'shield-impervious-field', 'injury-deadly-field'].forEach(id => { find(id).hidden = !advanced; });
+    find('simple-armor-field').hidden = success || advanced;
+    find('simple-weapon-field').hidden = success || advanced;
+    find('success-dice-field').hidden = !success;
+    find('success-summary').hidden = !success;
+    find('injury-scope').hidden = success;
+    find('dice-guidance').textContent = success ? 'Enter net Success Dice after cancelling +DICE and −DICE. Injury Dice use a separate setting.' : advanced ? 'Enter net Injury Dice after cancellation and keyword effects. Include any critical-hit bonus manually.' : 'Quick check with ordinary armour. Use Advanced for separate shields, IMPERVIOUS or DEADLY. Include all dice effects in Net Injury Dice.';
     find('injury-options').hidden = success;
     find('injury-results').hidden = success;
     find('success-results').hidden = !success;
@@ -1892,16 +1932,17 @@ footer { color: var(--muted-foreground); font-size: .75rem; line-height: 1.6; pa
       outcomes[outcome] += count;
     });
     outcomes.forEach((count, i) => { find((success ? 'success-p' : 'injury-p') + i).textContent = formatChance(count, total); });
+    if (success) find('success-any').textContent = formatChance(outcomes[1] + outcomes[2], total);
     const signed = x => x < 0 ? '−' + Math.abs(x) : '+' + x;
     const pool = keep + Math.abs(dice);
     const kept = dice === 0 ? 'sum all ' + keep : 'keep the ' + (dice > 0 ? 'highest ' : 'lowest ') + keep;
-    find('injury-detail').textContent = pool + 'd6 · ' + kept + (success ? ' · success on 7+' : ' · effective armor ' + (effectiveArmor === 0 ? '0' : signed(effectiveArmor)) + ' · net modifier ' + signed(flat));
+    find('injury-detail').textContent = pool + 'd6 · ' + kept + (success ? ' · critical on 12+' : ' · effective armour/shield ' + (effectiveArmor === 0 ? '0' : signed(effectiveArmor)) + ' · applied modifier ' + signed(flat) + (uncappedFlat < -3 ? ' (−3 cap)' : ''));
     if (save) {
       try {
-        localStorage.setItem('trench-crusade-dice-calculator-v1', JSON.stringify({ modelContent: {
-          rollType: success ? 'success' : 'injury', diceModifier: dice, armor,
-          weaponBonus: weapon, bloodbath: controls.roll.checked,
-          armourPiercing: controls.piercing.checked, ignoresArmor: controls.ignores.checked
+        localStorage.setItem('trench-crusade-dice-calculator-v2', JSON.stringify({ modelContent: {
+          schemaVersion: 4, rollType: controls.mode.value, successDiceModifier: Number(controls.successDice.value), injuryDiceModifier: Number(controls.dice.value), armor: Number(controls.armor.value), simpleArmor: Number(controls.simpleArmor.value), shield: Number(controls.shield.value),
+          flatModifier: Number(controls.weapon.value), simpleWeaponBonus: Number(controls.simpleWeapon.value), bloodbath: controls.roll.checked, deadly: controls.deadly.checked,
+          armourPiercing: controls.piercing.checked, ignoresArmor: controls.ignores.checked, impervious: controls.impervious.checked, shieldImpervious: controls.shieldImpervious.checked
         } }));
       } catch (_) { /* The calculator also works when browser storage is unavailable. */ }
     }
@@ -1909,19 +1950,38 @@ footer { color: var(--muted-foreground); font-size: .75rem; line-height: 1.6; pa
 
   function restore(saved) {
     const s = saved?.modelContent;
-    controls.mode.value = s?.rollType === 'success' ? 'success' : 'injury';
-    controls.dice.value = String(Number.isInteger(s?.diceModifier) && s.diceModifier >= -6 && s.diceModifier <= 6 ? s.diceModifier : 0);
+    const legacyAdvanced = !s?.schemaVersion && (s?.shield === -1 || s?.impervious === true || s?.shieldImpervious === true || s?.deadly === true || s?.flatModifier < 0 || s?.flatModifier > 2);
+    const olderSave = !Number.isInteger(s?.schemaVersion) || s.schemaVersion < 4;
+    // Versioned saves explicitly distinguish Simple from Advanced. Their retained
+    // checkboxes cannot tell us whether an effect was active, so honour the mode.
+    // Only the original, unversioned format needs keyword-based promotion.
+    const legacyArmourEffects = !s?.schemaVersion && (s?.armourPiercing === true || s?.ignoresArmor === true);
+    const migratingSimpleEffects = legacyArmourEffects && s?.rollType === 'injury' && !legacyAdvanced;
+    controls.mode.value = s?.rollType === 'success' ? 'success' : s?.rollType === 'advanced' || legacyAdvanced || legacyArmourEffects ? 'advanced' : s?.rollType === 'injury' ? 'injury' : 'success';
+    const validDice = x => Number.isInteger(x) && x >= -6 && x <= 6 ? x : 0;
+    controls.successDice.value = String(validDice(s?.successDiceModifier ?? (s?.rollType === 'success' ? s?.diceModifier : 0)));
+    controls.dice.value = String(validDice(s?.injuryDiceModifier ?? (s?.rollType !== 'success' ? s?.diceModifier : 0)));
     controls.armor.value = String([0, -1, -2, -3].includes(s?.armor) ? s.armor : 0);
-    controls.weapon.value = String([0, 1, 2].includes(s?.weaponBonus) ? s.weaponBonus : 0);
+    controls.shield.value = !migratingSimpleEffects && s?.shield === -1 ? '-1' : '0';
+    const legacySimpleArmor = controls.mode.value === 'advanced' ? Math.max(-3, Number(controls.armor.value) + Number(controls.shield.value)) : Number(controls.armor.value);
+    controls.simpleArmor.value = String([0,-1,-2,-3].includes(s?.simpleArmor) ? s.simpleArmor : olderSave ? legacySimpleArmor : 0);
+    const flatModifier = migratingSimpleEffects ? (s?.simpleWeaponBonus ?? s?.weaponBonus ?? s?.flatModifier) : (s?.flatModifier ?? s?.weaponBonus);
+    controls.weapon.value = String(Number.isInteger(flatModifier) && flatModifier >= -6 && flatModifier <= 12 ? flatModifier : 0);
+    const simpleBonus = s?.simpleWeaponBonus ?? (s?.schemaVersion ? 0 : flatModifier);
+    controls.simpleWeapon.value = String([0,1,2].includes(simpleBonus) ? simpleBonus : 0);
     controls.roll.checked = s?.bloodbath === true;
     controls.piercing.checked = s?.armourPiercing === true;
     controls.ignores.checked = s?.ignoresArmor === true;
+    controls.impervious.checked = !migratingSimpleEffects && s?.impervious === true;
+    controls.shieldImpervious.checked = !migratingSimpleEffects && s?.shieldImpervious === true;
+    controls.deadly.checked = !migratingSimpleEffects && s?.deadly === true;
     render(false);
   }
   Object.values(controls).forEach(control => control.addEventListener('change', () => render(true)));
   find('roll-dice').addEventListener('click', rollDice);
   let saved = null;
-  try { saved = JSON.parse(localStorage.getItem('trench-crusade-dice-calculator-v1')); } catch (_) {}
+  try { saved = JSON.parse(localStorage.getItem('trench-crusade-dice-calculator-v2')); } catch (_) {}
+  if (!saved) { try { saved = JSON.parse(localStorage.getItem('trench-crusade-dice-calculator-v1')); } catch (_) {} }
   restore(saved);
 })();
 </script>
