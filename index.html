@@ -1699,7 +1699,7 @@ footer { color: var(--muted-foreground); font-size: .75rem; line-height: 1.6; pa
   <div class="viz-controls">
     <label class="form-label" for="injury-dice">Dice modifier
       <select class="form-select" id="injury-dice">
-        <option value="-5">−5D</option><option value="-4">−4D</option><option value="-3">−3D</option><option value="-2">−2D</option><option value="-1">−1D</option><option value="0" selected>0D</option><option value="1">+1D</option><option value="2">+2D</option><option value="3">+3D</option><option value="4">+4D</option><option value="5">+5D</option>
+        <option value="-6">−6D</option><option value="-5">−5D</option><option value="-4">−4D</option><option value="-3">−3D</option><option value="-2">−2D</option><option value="-1">−1D</option><option value="0" selected>0D</option><option value="1">+1D</option><option value="2">+2D</option><option value="3">+3D</option><option value="4">+4D</option><option value="5">+5D</option><option value="6">+6D</option>
       </select>
     </label>
     <label class="form-label" for="injury-armor" id="injury-armor-field">Armor
@@ -1757,7 +1757,7 @@ footer { color: var(--muted-foreground); font-size: .75rem; line-height: 1.6; pa
   const find = id => root.querySelector('#' + id);
   const controls = { mode: find('injury-mode'), dice: find('injury-dice'), armor: find('injury-armor'), weapon: find('injury-weapon'), roll: find('injury-bloodbath'), piercing: find('injury-piercing'), ignores: find('injury-ignores') };
   const factorial = [1];
-  for (let i = 1; i <= 8; i++) factorial[i] = factorial[i - 1] * i;
+  for (let i = 1; i <= 9; i++) factorial[i] = factorial[i - 1] * i;
   const cache = new Map();
   let rolling = false;
   function settings() {
@@ -1910,7 +1910,7 @@ footer { color: var(--muted-foreground); font-size: .75rem; line-height: 1.6; pa
   function restore(saved) {
     const s = saved?.modelContent;
     controls.mode.value = s?.rollType === 'success' ? 'success' : 'injury';
-    controls.dice.value = String(Number.isInteger(s?.diceModifier) && s.diceModifier >= -5 && s.diceModifier <= 5 ? s.diceModifier : 0);
+    controls.dice.value = String(Number.isInteger(s?.diceModifier) && s.diceModifier >= -6 && s.diceModifier <= 6 ? s.diceModifier : 0);
     controls.armor.value = String([0, -1, -2, -3].includes(s?.armor) ? s.armor : 0);
     controls.weapon.value = String([0, 1, 2].includes(s?.weaponBonus) ? s.weaponBonus : 0);
     controls.roll.checked = s?.bloodbath === true;

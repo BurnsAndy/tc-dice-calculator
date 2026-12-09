@@ -9,7 +9,7 @@ The calculator is contained in a single `index.html` file. It works on desktop a
 Open the hosted calculator, or download `index.html` and open it in your browser. JavaScript must be enabled.
 
 1. Select **Success Roll** or **Injury Roll** from the **Roll** dropdown.
-2. Select a **Dice modifier**, from **−5D** to **+5D**.
+2. Select a **Dice modifier**, from **−6D** to **+6D**.
 3. For Injury Rolls, select the target's **Armor** and the **Weapon bonus**, then check any applicable options: **Armour Piercing**, **Ignores Armor**, or **Bloodbath**.
 4. Read the outcome probabilities. Results update automatically when you change a setting.
 5. Click **Roll dice** to make the selected check. The dice animate, then show the kept dice with outlines and the discarded dice dimmed. The final total and outcome appear below the dice, and the matching outcome is highlighted in the probability table.
